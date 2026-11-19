@@ -106,6 +106,9 @@ pub struct Rival {
     #[serde(skip)]
     thrusting: bool,
     unload_timer: f32,
+    /// Seconds of immunity to collision damage left, so one bump only hurts once.
+    #[serde(skip)]
+    pub bump_cooldown: f32,
 }
 
 impl Rival {
@@ -144,6 +147,7 @@ impl Rival {
             fire_cooldown: 0.0,
             thrusting: false,
             unload_timer: 0.0,
+            bump_cooldown: 0.0,
         };
         rival.hull = rival.max_hull();
         rival.revealed = boss;
@@ -259,6 +263,7 @@ impl Rival {
     pub fn update(&mut self, dt: f32, s: &Surroundings) -> Vec<Bullet> {
         self.fire_cooldown -= dt;
         self.flash = (self.flash - dt).max(0.0);
+        self.bump_cooldown = (self.bump_cooldown - dt).max(0.0);
 
         // A pirate starts attacking once it's on screen, keeps at it for as long as
         // the player stays in sight, and gives up a few seconds after losing them.

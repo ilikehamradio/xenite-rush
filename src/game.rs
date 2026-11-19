@@ -57,6 +57,14 @@ const PLAYER_MASS: f32 = 1.0;
 const RIVAL_MASS: f32 = 1.2;
 /// How springy ship-on-ship bumps are: 0 just stops them, 1 is a full bounce.
 const SHIP_BOUNCE: f32 = 0.4;
+/// Ship-on-ship knocks slower than this are just scraping and do no damage.
+const BUMP_MIN_SPEED: f32 = 20.0;
+/// Damage from a ship knock: a flat amount plus more per unit of closing speed,
+/// split between the ships by mass (see `collide_ships`).
+const BUMP_DAMAGE: f32 = 3.0;
+const BUMP_DAMAGE_PER_SPEED: f32 = 0.06;
+/// Base chance a bumped rival turns on whoever hit it; harder knocks raise it.
+const BUMP_ANGER_CHANCE: f32 = 0.25;
 /// Rocks closing faster than this smash each other; slower bumps bounce.
 const ROCK_BREAK_SPEED: f32 = 10.0;
 /// Rocks faster than this (e.g. flung fragments) slowly settle back to a drift.
@@ -1571,8 +1579,9 @@ impl Game {
     }
 
     /// Ships are solid to each other: overlapping ships (player included, while
-    /// flying) are pushed apart by mass and bounce off softly. Harmless, so nobody
-    /// can ram someone to death or get punished for a crowded station.
+    /// flying) are pushed apart by mass and bounce off. A real knock damages both
+    /// ships, the heavier one dealing more, except inside a station's dock ring, and
+    /// sometimes leaves the other ship looking for a fight.
     fn collide_ships(&mut self) {
         struct Body {
             pos: Vec2,
@@ -1594,6 +1603,8 @@ impl Game {
             inv_mass: 1.0 / (RIVAL_MASS * r.body_mass()),
         }));
 
+        // (body i, body j, closing speed, contact point) for every real knock.
+        let mut knocks: Vec<(usize, usize, f32, Vec2)> = Vec::new();
         // A couple of passes settle ships crowded three or more deep.
         for _ in 0..2 {
             for i in 0..bodies.len() {
@@ -1618,6 +1629,10 @@ impl Game {
                         let impulse = closing * (1.0 + SHIP_BOUNCE) / total;
                         a.vel -= n * impulse * a.inv_mass;
                         b.vel += n * impulse * b.inv_mass;
+                        // The bounce leaves them separating, so a knock is only recorded once.
+                        if closing > BUMP_MIN_SPEED {
+                            knocks.push((i, j, closing, a.pos + n * a.radius));
+                        }
                     }
                 }
             }
@@ -1630,6 +1645,73 @@ impl Game {
         for (r, b) in self.rivals.iter_mut().zip(&bodies[first_rival..]) {
             r.pos = b.pos;
             r.vel = b.vel;
+        }
+
+        // Body index to rival index; None is the player.
+        let rival_at = |i: usize| (i >= first_rival).then(|| i - first_rival);
+        let mut killed: Vec<(usize, Option<&'static str>)> = Vec::new();
+        for (i, j, closing, at) in knocks {
+            if self.in_dock_range(at) {
+                continue;
+            }
+            let base = BUMP_DAMAGE + closing * BUMP_DAMAGE_PER_SPEED;
+            let mass = |k: usize| 1.0 / bodies[k].inv_mass;
+            let share = |k: usize, other: usize| base * 2.0 * mass(other) / (mass(k) + mass(other));
+            burst(&mut self.particles, at, 8, 130.0, 0.35, 2.0, WHITE);
+            self.sound_at(Sfx::Bump, at, (closing / 250.0).clamp(0.25, 1.0));
+            // Harder knocks are likelier to start a fight.
+            let anger_chance = (BUMP_ANGER_CHANCE + closing / 500.0).min(0.8);
+
+            for (me, other) in [(i, j), (j, i)] {
+                let damage = share(me, other);
+                let other_id = rival_at(other).map(|o| self.rivals[o].id);
+                let other_name = rival_at(other).map(|o| self.rivals[o].name());
+                match rival_at(me) {
+                    None => {
+                        let p = &mut self.player;
+                        if p.invuln <= 0.0 {
+                            p.damage(damage);
+                            p.invuln = 0.4;
+                            self.sound(Sfx::Hurt, 0.5);
+                        }
+                    }
+                    Some(k) => {
+                        let r = &mut self.rivals[k];
+                        if r.bump_cooldown <= 0.0 {
+                            r.hull -= damage;
+                            r.flash = 0.08;
+                            r.bump_cooldown = 0.4;
+                            if r.hull <= 0.0 && !killed.iter().any(|&(d, _)| d == k) {
+                                killed.push((k, other_name));
+                            }
+                        }
+                        if gen_range(0.0, 1.0) >= anger_chance {
+                            continue;
+                        }
+                        match other_id {
+                            // Turning on the player, unless it already has.
+                            None if !(r.mode == RivalMode::Hostile && r.foe.is_none()) => {
+                                r.provoke(15.0);
+                                r.aggressor = true;
+                                let msg = format!("{} didn't take kindly to that!", r.title());
+                                self.message(msg);
+                                self.sound(Sfx::Alert, 0.7);
+                            }
+                            None => {}
+                            Some(id) => r.provoke_by(id, 15.0),
+                        }
+                    }
+                }
+            }
+        }
+
+        killed.sort_unstable_by_key(|&(k, _)| k);
+        for (k, killer) in killed.into_iter().rev() {
+            let r = self.rivals.swap_remove(k);
+            self.destroy_rival(r, killer);
+        }
+        if self.player.hull <= 0.0 && matches!(self.mode, Mode::Flying) {
+            self.destroy_player();
         }
     }
 
