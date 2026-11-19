@@ -210,14 +210,14 @@ impl Rival {
     /// Hull grows faster with level than the player's, so tough rivals take some
     /// shooting down even by a maxed-out ship.
     pub fn max_hull(&self) -> f32 {
-        let hull = (self.upgrades.max_hull() - 10.0) * (1.0 + self.upgrades.rating() as f32 * 0.15);
-        if self.boss { hull * 4.0 } else { hull }
+        let hull = (self.upgrades.max_hull() - 10.0) * (1.0 + self.upgrades.rating() as f32 * 0.10);
+        if self.boss { hull * 3.5 } else { hull }
     }
 
     /// Damage grows slower than the player's: a top-level rival with three barrels
     /// at the player's own damage would kill anything in a second.
     fn damage(&self) -> f32 {
-        7.0 + (self.upgrades.laser_damage() - 10.0) * 0.4
+        7.0 + (self.upgrades.laser_damage() - 10.0) * 0.3
     }
 
     /// Seconds between volleys, 0.45 at level 0 and shrinking more gently than the player's.

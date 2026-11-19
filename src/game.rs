@@ -37,7 +37,16 @@ const STATION_SPACING: f32 = 10000.0;
 const STATION_NAMES: [&str; STATION_COUNT] =
     ["Haven", "Cinder Point", "Meridian", "Far Reach", "Kepler Yard", "Lantern", "Outpost Nine"];
 
-const ASTEROID_TARGET: usize = 2000;
+/// Rocks per million square units of space. 4.0 is roughly 8 rocks on a 1080p screen.
+const ASTEROID_DENSITY: f32 = 4.0;
+/// World-wide rock count that meets ASTEROID_DENSITY.
+const ASTEROID_TARGET: usize = (ASTEROID_DENSITY * (2.0 * WORLD_HALF) * (2.0 * WORLD_HALF) / 1.0e6) as usize;
+/// The neighborhood around the player that is kept topped up to density, so
+/// mined-out areas refill (just out of sight) instead of staying bare.
+const LOCAL_ROCK_RANGE: f32 = 2500.0;
+/// Fraction of full density the neighborhood may drop to before refilling.
+/// Below 1 so the station clear zones, which never get rocks, don't count against it.
+const LOCAL_ROCK_FLOOR: f32 = 0.7;
 /// Beyond this distance from the player things are well out of sight, so the
 /// world can tidy them up.
 const FAR_AWAY: f32 = 4000.0;
@@ -352,20 +361,40 @@ impl Game {
         self.stations.iter().any(|s| s.pos.distance(pos) < DOCK_RANGE)
     }
 
-    fn spawn_asteroid(&mut self, avoid: Option<Vec2>) {
-        let radius = gen_range(22.0, 85.0);
-        let pos = loop {
+    /// Places a rock somewhere in the world, at least `avoid`'s radius from its center.
+    fn spawn_asteroid(&mut self, avoid: Option<(Vec2, f32)>) {
+        loop {
             let p = random_point(100.0);
-            let near_station = self.stations.iter().any(|s| s.pos.distance(p) < STATION_CLEARANCE + 300.0);
-            let near_avoid = avoid.is_some_and(|a| p.distance(a) < 1500.0);
-            let overlaps = || self.asteroids.iter().any(|a| a.pos.distance(p) < a.radius + radius + 20.0);
-            if !near_station && !near_avoid && !overlaps() {
-                break p;
+            if !avoid.is_some_and(|(c, r)| p.distance(c) < r) && self.try_place_asteroid(p) {
+                return;
             }
-        };
-        let depth = danger_at(&self.stations, pos);
+        }
+    }
+
+    /// Places a rock near the player but just out of sight; may give up near stations.
+    fn spawn_asteroid_nearby(&mut self) {
+        let me = self.player.pos;
+        let view = vec2(screen_width(), screen_height()).length() * 0.5 + 150.0;
+        for _ in 0..20 {
+            let p = me + dir(gen_range(0.0, TAU)) * gen_range(view.min(LOCAL_ROCK_RANGE - 100.0), LOCAL_ROCK_RANGE);
+            let m = WORLD_HALF - 100.0;
+            if p.x.abs() < m && p.y.abs() < m && self.try_place_asteroid(p) {
+                return;
+            }
+        }
+    }
+
+    /// Adds a rock at `p` unless that's too close to a station or another rock.
+    fn try_place_asteroid(&mut self, p: Vec2) -> bool {
+        let radius = gen_range(22.0, 85.0);
+        let near_station = self.stations.iter().any(|s| s.pos.distance(p) < STATION_CLEARANCE + 300.0);
+        if near_station || self.asteroids.iter().any(|a| a.pos.distance(p) < a.radius + radius + 20.0) {
+            return false;
+        }
+        let depth = danger_at(&self.stations, p);
         let vel = dir(gen_range(0.0, TAU)) * gen_range(2.0, 12.0);
-        self.asteroids.push(Asteroid::new(pos, radius, vel, Asteroid::roll_composition(depth)));
+        self.asteroids.push(Asteroid::new(p, radius, vel, Asteroid::roll_composition(depth)));
+        true
     }
 
     fn spawn_rival(&mut self, pirate: bool) {
@@ -988,16 +1017,28 @@ impl Game {
             }
         }
 
-        // Keep the rock population near its target: top up when low, and when rock
-        // collisions have splintered it past the target, quietly drop small
-        // fragments far out of sight. Without this the count grows without limit.
+        // Keep the rock population at ASTEROID_DENSITY. The player's neighborhood is
+        // checked first, so mined-out areas refill just out of sight. Then the world
+        // as a whole is topped up when low (catching up quickly, e.g. on an older,
+        // sparser save) or, when rock collisions have splintered it past the target,
+        // small fragments far out of sight are quietly dropped. Without that the
+        // count grows without limit.
         self.asteroid_timer -= dt;
         if self.asteroid_timer <= 0.0 {
             self.asteroid_timer = 0.5;
-            if self.asteroids.len() < ASTEROID_TARGET {
-                self.spawn_asteroid(Some(self.player.pos));
+            let me = self.player.pos;
+            let local_floor = ASTEROID_DENSITY * TAU / 2.0 * LOCAL_ROCK_RANGE * LOCAL_ROCK_RANGE / 1.0e6 * LOCAL_ROCK_FLOOR;
+            let local = self.asteroids.iter().filter(|a| a.pos.distance_squared(me) < LOCAL_ROCK_RANGE * LOCAL_ROCK_RANGE).count();
+            for _ in 0..(local_floor as usize).saturating_sub(local).min(4) {
+                self.spawn_asteroid_nearby();
+            }
+            let total = self.asteroids.len();
+            if total < ASTEROID_TARGET {
+                for _ in 0..(ASTEROID_TARGET - total).min(20) {
+                    self.spawn_asteroid(Some((me, LOCAL_ROCK_RANGE)));
+                }
             } else {
-                self.trim_distant_fragments(self.asteroids.len() - ASTEROID_TARGET);
+                self.trim_distant_fragments(total - ASTEROID_TARGET);
             }
         }
 
