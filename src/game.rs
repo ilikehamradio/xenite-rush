@@ -55,6 +55,8 @@ const FAR_AWAY: f32 = 4000.0;
 const IMPULSE_PER_DAMAGE: f32 = 1.5;
 const PLAYER_MASS: f32 = 1.0;
 const RIVAL_MASS: f32 = 1.2;
+/// How springy ship-on-ship bumps are: 0 just stops them, 1 is a full bounce.
+const SHIP_BOUNCE: f32 = 0.4;
 /// Rocks closing faster than this smash each other; slower bumps bounce.
 const ROCK_BREAK_SPEED: f32 = 10.0;
 /// Rocks faster than this (e.g. flung fragments) slowly settle back to a drift.
@@ -388,7 +390,10 @@ impl Game {
     fn try_place_asteroid(&mut self, p: Vec2) -> bool {
         let radius = gen_range(22.0, 85.0);
         let near_station = self.stations.iter().any(|s| s.pos.distance(p) < STATION_CLEARANCE + 300.0);
-        if near_station || self.asteroids.iter().any(|a| a.pos.distance(p) < a.radius + radius + 20.0) {
+        let clear = radius + 40.0;
+        let on_ship = self.player.pos.distance(p) < clear + Player::HIT_RADIUS
+            || self.rivals.iter().any(|r| r.pos.distance(p) < clear + r.body_radius());
+        if near_station || on_ship || self.asteroids.iter().any(|a| a.pos.distance(p) < a.radius + radius + 20.0) {
             return false;
         }
         let depth = danger_at(&self.stations, p);
@@ -496,6 +501,7 @@ impl Game {
         self.update_rivals(dt);
         self.update_bullets(dt);
         self.collide_asteroids();
+        self.collide_ships();
         self.collide_player();
         self.messages.retain_mut(|m| {
             m.time -= dt;
@@ -1124,7 +1130,7 @@ impl Game {
         for r in &mut self.rivals {
             bounce(&mut r.pos, &mut r.vel);
             for a in &self.asteroids {
-                let min = a.radius + 16.0;
+                let min = a.radius + r.body_radius();
                 let d = r.pos - a.pos;
                 if d.length_squared() < min * min {
                     let n = d.normalize_or_zero();
@@ -1561,6 +1567,69 @@ impl Game {
             self.warlord_cooldown = WARLORD_COOLDOWN;
         } else {
             self.rival_respawns.push(RIVAL_RESPAWN_SECS);
+        }
+    }
+
+    /// Ships are solid to each other: overlapping ships (player included, while
+    /// flying) are pushed apart by mass and bounce off softly. Harmless, so nobody
+    /// can ram someone to death or get punished for a crowded station.
+    fn collide_ships(&mut self) {
+        struct Body {
+            pos: Vec2,
+            vel: Vec2,
+            radius: f32,
+            inv_mass: f32,
+        }
+        let flying = matches!(self.mode, Mode::Flying);
+        let mut bodies: Vec<Body> = Vec::with_capacity(self.rivals.len() + 1);
+        if flying {
+            let p = &self.player;
+            bodies.push(Body { pos: p.pos, vel: p.vel, radius: Player::HIT_RADIUS, inv_mass: 1.0 / PLAYER_MASS });
+        }
+        let first_rival = bodies.len();
+        bodies.extend(self.rivals.iter().map(|r| Body {
+            pos: r.pos,
+            vel: r.vel,
+            radius: r.body_radius(),
+            inv_mass: 1.0 / (RIVAL_MASS * r.body_mass()),
+        }));
+
+        // A couple of passes settle ships crowded three or more deep.
+        for _ in 0..2 {
+            for i in 0..bodies.len() {
+                for j in i + 1..bodies.len() {
+                    let (head, tail) = bodies.split_at_mut(j);
+                    let (a, b) = (&mut head[i], &mut tail[0]);
+                    let reach = a.radius + b.radius;
+                    let delta = b.pos - a.pos;
+                    let dist_sq = delta.length_squared();
+                    if dist_sq >= reach * reach {
+                        continue;
+                    }
+                    let dist = dist_sq.sqrt();
+                    // Exactly stacked ships have no direction between them; pick one.
+                    let n = if dist > 0.001 { delta / dist } else { dir(gen_range(0.0, TAU)) };
+                    let total = a.inv_mass + b.inv_mass;
+                    let overlap = reach - dist;
+                    a.pos -= n * overlap * a.inv_mass / total;
+                    b.pos += n * overlap * b.inv_mass / total;
+                    let closing = (a.vel - b.vel).dot(n);
+                    if closing > 0.0 {
+                        let impulse = closing * (1.0 + SHIP_BOUNCE) / total;
+                        a.vel -= n * impulse * a.inv_mass;
+                        b.vel += n * impulse * b.inv_mass;
+                    }
+                }
+            }
+        }
+
+        if flying {
+            self.player.pos = bodies[0].pos;
+            self.player.vel = bodies[0].vel;
+        }
+        for (r, b) in self.rivals.iter_mut().zip(&bodies[first_rival..]) {
+            r.pos = b.pos;
+            r.vel = b.vel;
         }
     }
 

@@ -110,6 +110,7 @@ pub struct Rival {
 
 impl Rival {
     const HIT_RADIUS: f32 = 19.0;
+    const BODY_RADIUS: f32 = 16.0;
     /// How much bigger a warlord is drawn and hit than an ordinary ship.
     const BOSS_SCALE: f32 = 1.7;
     /// How much of the player's motion a hostile ship leads its shots by; under 1
@@ -170,6 +171,17 @@ impl Rival {
 
     pub fn hit_radius(&self) -> f32 {
         Self::HIT_RADIUS * self.scale()
+    }
+
+    /// Solid size for bumping into rocks and other ships: a little inside the hit
+    /// radius, so ships can pass close without looking jammed together.
+    pub fn body_radius(&self) -> f32 {
+        Self::BODY_RADIUS * self.scale()
+    }
+
+    /// Relative mass in collisions; a warlord shoves ordinary ships aside.
+    pub fn body_mass(&self) -> f32 {
+        self.scale() * self.scale()
     }
 
     /// Turns on the player.
