@@ -1,0 +1,31 @@
+{
+    // Requires the "Native Debug" extension (webfreak.debug).
+    // Uses rust-gdb from PATH for Rust pretty-printers.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug ore-miner",
+            "type": "gdb",
+            "request": "launch",
+            "target": "${workspaceFolder}/target/debug/ore-miner",
+            "cwd": "${workspaceFolder}",
+            "gdbpath": "rust-gdb",
+            "env": { "RUST_BACKTRACE": "1" },
+            "valuesFormatting": "prettyPrinters",
+            "autorun": ["break std::panicking::rust_panic"],
+            "preLaunchTask": "cargo build"
+        },
+        {
+            "name": "Debug ore-miner (optimized)",
+            "type": "gdb",
+            "request": "launch",
+            "target": "${workspaceFolder}/target/release-debug/ore-miner",
+            "cwd": "${workspaceFolder}",
+            "gdbpath": "rust-gdb",
+            "env": { "RUST_BACKTRACE": "1" },
+            "valuesFormatting": "prettyPrinters",
+            "autorun": ["break std::panicking::rust_panic"],
+            "preLaunchTask": "cargo build (optimized, with symbols)"
+        }
+    ]
+}

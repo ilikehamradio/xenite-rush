@@ -1,0 +1,28 @@
+[package]
+name = "ore-miner"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+macroquad = { version = "0.4", features = ["glam-serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rodio = { version = "0.21", default-features = false, features = ["playback", "vorbis"] }
+
+# Optimize dependencies even in debug builds so the game runs smoothly with `cargo run`.
+[profile.dev.package."*"]
+opt-level = 3
+
+# Release speed with debug symbols, for the "Debug ore-miner (optimized)" launch config.
+[profile.release-debug]
+inherits = "release"
+debug = true
+
+# Light optimization for the game's own code in debug builds: still debuggable,
+# but the per-frame simulation runs several times faster than at opt-level 0.
+[profile.dev]
+opt-level = 1
+
+# Local miniquad with a Wayland resize fix; see vendor/miniquad/src/native/linux_wayland/decorations.rs.
+[patch.crates-io]
+miniquad = { path = "vendor/miniquad" }
