@@ -39,14 +39,23 @@ struct SaveData {
     rival_respawns: Vec<f32>,
 }
 
-/// `$XDG_DATA_HOME/ore-miner/save.json`, falling back to `~/.local/share`.
+/// `$XDG_DATA_HOME/xenite-rush/save.json`, falling back to `~/.local/share`.
 pub fn path() -> PathBuf {
     let base = std::env::var_os("XDG_DATA_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
         .unwrap_or_else(|| PathBuf::from("."));
-    base.join("ore-miner").join("save.json")
+    let path = base.join("xenite-rush").join("save.json");
+    // The game used to be called Ore Miner; carry an old save over to the new place.
+    let old = base.join("ore-miner").join("save.json");
+    if !path.exists() && old.is_file() {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::rename(&old, &path);
+    }
+    path
 }
 
 pub fn exists() -> bool {

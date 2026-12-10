@@ -1,7 +1,9 @@
 [package]
-name = "ore-miner"
+name = "xenite-rush"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Mine asteroids, sell ore, upgrade your ship and fight rival miners."
 
 [dependencies]
 macroquad = { version = "0.4", features = ["glam-serde"] }
@@ -13,7 +15,7 @@ rodio = { version = "0.21", default-features = false, features = ["playback", "v
 [profile.dev.package."*"]
 opt-level = 3
 
-# Release speed with debug symbols, for the "Debug ore-miner (optimized)" launch config.
+# Release speed with debug symbols, for the "Debug xenite-rush (optimized)" launch config.
 [profile.release-debug]
 inherits = "release"
 debug = true

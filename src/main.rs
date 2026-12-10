@@ -13,7 +13,7 @@ use macroquad::prelude::*;
 
 fn window_conf() -> Conf {
     Conf {
-        window_title: "Ore Miner".to_owned(),
+        window_title: "Xenite Rush".to_owned(),
         window_width: 1280,
         window_height: 800,
         window_resizable: true,

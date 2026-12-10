@@ -4,10 +4,10 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug ore-miner",
+            "name": "Debug xenite-rush",
             "type": "gdb",
             "request": "launch",
-            "target": "${workspaceFolder}/target/debug/ore-miner",
+            "target": "${workspaceFolder}/target/debug/xenite-rush",
             "cwd": "${workspaceFolder}",
             "gdbpath": "rust-gdb",
             "env": { "RUST_BACKTRACE": "1" },
@@ -16,10 +16,10 @@
             "preLaunchTask": "cargo build"
         },
         {
-            "name": "Debug ore-miner (optimized)",
+            "name": "Debug xenite-rush (optimized)",
             "type": "gdb",
             "request": "launch",
-            "target": "${workspaceFolder}/target/release-debug/ore-miner",
+            "target": "${workspaceFolder}/target/release-debug/xenite-rush",
             "cwd": "${workspaceFolder}",
             "gdbpath": "rust-gdb",
             "env": { "RUST_BACKTRACE": "1" },

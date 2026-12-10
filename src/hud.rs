@@ -373,7 +373,7 @@ fn draw_overlay(game: &Game, overlay: Overlay, selected: usize) {
     panel(x, y, w, h);
 
     let title = match overlay {
-        Overlay::Title => "ORE MINER",
+        Overlay::Title => "XENITE RUSH",
         Overlay::Pause => "PAUSED",
     };
     let tw = measure_text(title, None, 40, 1.0).width;
