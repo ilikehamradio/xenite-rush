@@ -1,3 +1,6 @@
+// No console window behind the game on Windows (debug builds keep it for logs).
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod audio;
 mod contracts;
 mod entities;
@@ -24,7 +27,21 @@ fn window_conf() -> Conf {
             linux_backend: miniquad::conf::LinuxBackend::WaylandWithX11Fallback,
             ..Default::default()
         },
+        icon: Some(window_icon()),
         ..Default::default()
+    }
+}
+
+/// The window/taskbar icon, from PNGs rendered out of packaging/xenite-rush.svg.
+fn window_icon() -> miniquad::conf::Icon {
+    fn rgba<const N: usize>(png: &[u8]) -> [u8; N] {
+        let img = Image::from_file_with_format(png, Some(ImageFormat::Png)).expect("embedded icon is a valid PNG");
+        img.bytes.try_into().expect("embedded icon has the right size")
+    }
+    miniquad::conf::Icon {
+        small: rgba(include_bytes!("../packaging/icon-16.png")),
+        medium: rgba(include_bytes!("../packaging/icon-32.png")),
+        big: rgba(include_bytes!("../packaging/icon-64.png")),
     }
 }
 
