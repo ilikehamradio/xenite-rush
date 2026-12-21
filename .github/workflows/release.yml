@@ -1,0 +1,144 @@
+# Builds Linux (AppImage, .deb, .rpm) and Windows (.exe) packages.
+#
+# - Every push to master and every pull request: build everything and keep the
+#   files as workflow artifacts (Actions tab -> the run -> Artifacts).
+# - Pushing a tag like v0.2.0: also publish them as a GitHub release.
+#   The tag must match `version` in Cargo.toml.
+#
+# The AppImage carries update information pointing at the latest release's
+# .zsync file, so AppImage updaters such as Gear Lever can update it in place.
+
+name: Build and release
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  APPIMAGETOOL_VERSION: "1.9.1"
+  CARGO_DEB_VERSION: "3.8.0"
+  CARGO_GENERATE_RPM_VERSION: "0.21.1"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: v
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF#refs/tags/v}" != "$version" ]]; then
+            echo "::error::Tag ${GITHUB_REF#refs/tags/} doesn't match Cargo.toml version $version"
+            exit 1
+          fi
+
+  linux:
+    needs: version
+    # Built on the oldest supported Ubuntu so the binary runs on older glibc too.
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev zsync
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Install packagers
+        run: |
+          cargo install --locked cargo-deb --version "$CARGO_DEB_VERSION"
+          cargo install --locked cargo-generate-rpm --version "$CARGO_GENERATE_RPM_VERSION"
+
+      - name: Package .deb
+        run: cargo deb --no-build --output "dist/xenite-rush_${VERSION}_amd64.deb"
+
+      - name: Package .rpm
+        run: |
+          strip target/release/xenite-rush
+          cargo generate-rpm --output "dist/xenite-rush-${VERSION}-1.x86_64.rpm"
+
+      - name: Package AppImage
+        run: |
+          app=AppDir
+          install -Dm755 target/release/xenite-rush "$app/usr/bin/xenite-rush"
+          install -Dm644 packaging/xenite-rush.desktop "$app/usr/share/applications/xenite-rush.desktop"
+          install -Dm644 packaging/xenite-rush.svg "$app/usr/share/icons/hicolor/scalable/apps/xenite-rush.svg"
+          install -Dm644 packaging/icon-256.png "$app/usr/share/icons/hicolor/256x256/apps/xenite-rush.png"
+          cp packaging/xenite-rush.desktop "$app/"
+          cp packaging/icon-256.png "$app/xenite-rush.png"
+          ln -s xenite-rush.png "$app/.DirIcon"
+          ln -s usr/bin/xenite-rush "$app/AppRun"
+
+          curl -fsSL -o appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+
+          cd dist
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ../appimagetool \
+            --updateinformation "gh-releases-zsync|${GITHUB_REPOSITORY_OWNER}|${GITHUB_REPOSITORY#*/}|latest|Xenite_Rush-*-x86_64.AppImage.zsync" \
+            "../$app" "Xenite_Rush-${VERSION}-x86_64.AppImage"
+          ls -la
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir dist
+          cp target/release/xenite-rush.exe "dist/Xenite_Rush-${VERSION}-windows-x86_64.exe"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [version, linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Xenite Rush ${{ needs.version.outputs.version }}
+          generate_release_notes: true
+          files: dist/*
+          fail_on_unmatched_files: true

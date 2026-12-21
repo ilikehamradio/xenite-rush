@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="sky" cx="30%" cy="25%" r="90%">
+      <stop offset="0" stop-color="#2a1d4a"/>
+      <stop offset="0.45" stop-color="#0e1230"/>
+      <stop offset="1" stop-color="#03040b"/>
+    </radialGradient>
+    <radialGradient id="nebula" cx="75%" cy="80%" r="55%">
+      <stop offset="0" stop-color="#12a05a" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#12a05a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rock" cx="28%" cy="22%" r="85%">
+      <stop offset="0" stop-color="#a59b8f"/>
+      <stop offset="0.35" stop-color="#5e564e"/>
+      <stop offset="0.8" stop-color="#2a2521"/>
+      <stop offset="1" stop-color="#141110"/>
+    </radialGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eafff0"/>
+      <stop offset="0.35" stop-color="#5dff98"/>
+      <stop offset="1" stop-color="#0a8a3e"/>
+    </linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f5fa"/>
+      <stop offset="0.5" stop-color="#9aa6b8"/>
+      <stop offset="1" stop-color="#454f60"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff6a3d" stop-opacity="0.2"/>
+      <stop offset="0.3" stop-color="#ffb347"/>
+      <stop offset="1" stop-color="#fffbe6"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.25" stop-color="#fff3b0"/>
+      <stop offset="0.55" stop-color="#ff9a3c" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="exhaust">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#7fd8ff"/>
+      <stop offset="1" stop-color="#2a6cff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+    <clipPath id="tile"><rect width="256" height="256" rx="52"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="url(#sky)"/>
+    <rect width="256" height="256" fill="url(#nebula)"/>
+    <g fill="#fff">
+      <circle cx="200" cy="28" r="1.8"/><circle cx="232" cy="70" r="1.2"/>
+      <circle cx="22" cy="150" r="1.4"/><circle cx="48" cy="226" r="1.8"/>
+      <circle cx="120" cy="22" r="1"/><circle cx="160" cy="48" r="1.3"/>
+      <circle cx="14" cy="96" r="1"/>
+    </g>
+
+    <!-- Asteroid, bleeding off the lower-right corner -->
+    <path d="M118 118 L150 92 L206 88 L252 118 L268 176 L252 236 L196 268 L130 258 L96 214 L92 160 Z"
+          fill="url(#rock)" stroke="#0d0b0a" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="#1d1916" opacity="0.85">
+      <ellipse cx="214" cy="140" rx="14" ry="9" transform="rotate(-20 214 140)"/>
+      <ellipse cx="150" cy="226" rx="18" ry="11" transform="rotate(15 150 226)"/>
+    </g>
+
+    <!-- Glowing xenite cracks spreading from the impact -->
+    <g filter="url(#glow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M124 124 L150 146 L176 142 L204 172 L236 178" stroke="#4dff8e" stroke-width="4"/>
+      <path d="M150 146 L146 182 L170 208 L178 246" stroke="#4dff8e" stroke-width="3.5"/>
+      <path d="M176 142 L190 118" stroke="#4dff8e" stroke-width="3"/>
+      <path d="M146 182 L118 196" stroke="#4dff8e" stroke-width="2.5"/>
+      <path d="M124 124 L150 146 L176 142 L204 172 L236 178 M150 146 L146 182 L170 208 L178 246" stroke="#e8fff0" stroke-width="1.3"/>
+    </g>
+
+    <!-- Crystal cluster pushing out of the rock -->
+    <g filter="url(#glow)" stroke="#06401e" stroke-width="2" stroke-linejoin="round">
+      <path d="M188 214 L196 160 L212 152 L222 206 L206 226 Z" fill="url(#gem)"/>
+      <path d="M216 222 L238 184 L252 192 L240 234 L224 240 Z" fill="url(#gem)"/>
+      <path d="M170 226 L172 192 L184 190 L190 224 L180 234 Z" fill="url(#gem)"/>
+    </g>
+    <g fill="#fff" opacity="0.8">
+      <path d="M199 163 L208 158 L204 196 Z"/>
+      <path d="M239 190 L246 194 L236 214 Z"/>
+    </g>
+
+    <!-- Laser beam -->
+    <g transform="rotate(45 124 124)">
+      <rect x="44" y="116" width="82" height="16" rx="8" fill="#ff7a2e" opacity="0.45" filter="url(#soft)"/>
+      <rect x="44" y="119.5" width="80" height="9" rx="4.5" fill="url(#beam)"/>
+      <rect x="60" y="122.5" width="64" height="3" rx="1.5" fill="#fff"/>
+    </g>
+
+    <!-- Impact flare and sparks -->
+    <circle cx="124" cy="124" r="30" fill="url(#flare)"/>
+    <g stroke="#fff6c8" stroke-width="2.5" stroke-linecap="round" filter="url(#soft)">
+      <path d="M124 124 L104 140"/><path d="M124 124 L138 98"/><path d="M124 124 L98 116"/>
+    </g>
+    <g stroke="#fffbe8" stroke-width="2" stroke-linecap="round">
+      <path d="M112 134 L100 144"/><path d="M130 108 L136 96"/><path d="M110 120 L96 116"/>
+      <path d="M134 138 L144 152"/>
+    </g>
+
+    <!-- Flying shards of xenite and rock -->
+    <g stroke="#06401e" stroke-width="1.5" stroke-linejoin="round" filter="url(#glow)">
+      <path d="M92 166 L100 156 L106 166 L98 174 Z" fill="url(#gem)"/>
+      <path d="M150 74 L158 66 L162 76 L154 82 Z" fill="url(#gem)"/>
+    </g>
+    <path d="M74 190 L84 184 L88 194 L78 198 Z" fill="#5e564e" stroke="#0d0b0a" stroke-width="1.5"/>
+    <path d="M178 66 L186 62 L188 70 L180 72 Z" fill="#5e564e" stroke="#0d0b0a" stroke-width="1.5"/>
+
+    <!-- Mining ship, nose toward the rock -->
+    <g transform="translate(58 58) rotate(45) scale(1.3)">
+      <ellipse cx="-36" cy="-9" rx="16" ry="6" fill="url(#exhaust)"/>
+      <ellipse cx="-36" cy="9" rx="16" ry="6" fill="url(#exhaust)"/>
+      <path d="M-24 -22 L-6 -22 L6 -10 L-20 -10 Z" fill="#c8402c" stroke="#1a0d0a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M-24 22 L-6 22 L6 10 L-20 10 Z" fill="#c8402c" stroke="#1a0d0a" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M30 0 L8 -13 L-22 -14 L-28 -6 L-28 6 L-22 14 L8 13 Z"
+            fill="url(#hull)" stroke="#11151c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M8 -13 L-22 -14 L-24 -8 L6 -8 Z" fill="#ffffff" opacity="0.35"/>
+      <path d="M16 0 L4 -6 L-6 -5 L-6 5 L4 6 Z" fill="#7fe3ff" stroke="#0b2b3a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 -1.5 L4 -4.5 L0 -4 Z" fill="#fff" opacity="0.9"/>
+      <rect x="-30" y="-12" width="6" height="7" rx="1.5" fill="#2b3240"/>
+      <rect x="-30" y="5" width="6" height="7" rx="1.5" fill="#2b3240"/>
+    </g>
+  </g>
+</svg>

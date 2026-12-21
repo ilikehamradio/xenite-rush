@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Xenite Rush
+Comment=Mine asteroids, sell ore, upgrade your ship and fight rival miners
+Exec=xenite-rush
+Icon=xenite-rush
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=space;mining;asteroids;shooter;

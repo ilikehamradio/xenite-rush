@@ -1,0 +1,83 @@
+{
+    // Runs cargo directly (native VSCodium).
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "cargo build",
+            "type": "process",
+            "command": "cargo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "args": ["build"],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": {
+                "owner": "rust",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": [
+                    { "regexp": "^(warning|error)(?:\\[\\w+\\])?: (.*)$", "severity": 1, "message": 2 },
+                    { "regexp": "^\\s+--> (.*):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                ]
+            }
+        },
+        {
+            "label": "cargo build (optimized, with symbols)",
+            "type": "process",
+            "command": "cargo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "args": ["build", "--profile", "release-debug"],
+            "group": "build",
+            "problemMatcher": {
+                "owner": "rust",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": [
+                    { "regexp": "^(warning|error)(?:\\[\\w+\\])?: (.*)$", "severity": 1, "message": 2 },
+                    { "regexp": "^\\s+--> (.*):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                ]
+            }
+        },
+        {
+            "label": "cargo run",
+            "type": "process",
+            "command": "cargo",
+            "options": { "cwd": "${workspaceFolder}", "env": { "RUST_BACKTRACE": "1" } },
+            "args": ["run"],
+            "problemMatcher": {
+                "owner": "rust",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": [
+                    { "regexp": "^(warning|error)(?:\\[\\w+\\])?: (.*)$", "severity": 1, "message": 2 },
+                    { "regexp": "^\\s+--> (.*):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                ]
+            }
+        },
+        {
+            "label": "cargo run --release",
+            "type": "process",
+            "command": "cargo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "args": ["run", "--release"],
+            "problemMatcher": {
+                "owner": "rust",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": [
+                    { "regexp": "^(warning|error)(?:\\[\\w+\\])?: (.*)$", "severity": 1, "message": 2 },
+                    { "regexp": "^\\s+--> (.*):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                ]
+            }
+        },
+        {
+            "label": "cargo clippy",
+            "type": "process",
+            "command": "cargo",
+            "options": { "cwd": "${workspaceFolder}" },
+            "args": ["clippy"],
+            "problemMatcher": {
+                "owner": "rust",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": [
+                    { "regexp": "^(warning|error)(?:\\[\\w+\\])?: (.*)$", "severity": 1, "message": 2 },
+                    { "regexp": "^\\s+--> (.*):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                ]
+            }
+        }
+    ]
+}
